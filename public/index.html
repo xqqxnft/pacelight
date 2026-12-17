@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaceLight — consent-first breathing pacer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <!-- Consent gate -->
+  <section id="consent" class="consent" aria-labelledby="consent-title">
+    <div class="consent-card">
+      <p class="brand">PaceLight</p>
+      <h1 id="consent-title">Consent and Data Handling</h1>
+      <p class="lede">PaceLight is a breathing pacer for relaxation and wellbeing. It follows your own breathing pace for a moment, then gently leads you toward a slightly slower, comfortable rhythm.</p>
+      <h2>What is measured</h2>
+      <ul>
+        <li>Breathing rate and the breathing movement waveform, from the SmartSpectra SDK.</li>
+        <li>Pulse rate and the pulse waveform.</li>
+        <li>Signal quality feedback from the SDK (for example lighting, framing or movement hints) and the confidence of each reading.</li>
+      </ul>
+      <h2>How your data is handled</h2>
+      <ul>
+        <li><strong>Consent:</strong> nothing is processed until you choose “I agree, continue”. You can pause, stop or withdraw consent at any time.</li>
+        <li><strong>Processing:</strong> frames are analysed by the Presage SmartSpectra SDK on this computer. The SDK authenticates online with Presage; there is no offline mode. PaceLight itself runs only on this computer (127.0.0.1).</li>
+        <li><strong>Storage:</strong> no video is recorded or stored by PaceLight. Session readings stay in local memory only.</li>
+        <li><strong>Export and deletion:</strong> only if you press “Export session” is a JSON file saved, locally in the <code>results/</code> folder. You can delete exports from this page at any time.</li>
+        <li><strong>Sharing:</strong> PaceLight does not upload your readings anywhere and uses no third-party analytics.</li>
+        <li><strong>SDK telemetry:</strong> switched off by default (<code>enableTelemetry: false</code>).</li>
+        <li><strong>Optional AI services:</strong> none are used.</li>
+        <li><strong>Demo input:</strong> the default input is a pre-recorded, CC BY 4.0 licensed clip from the MCD-rPPG dataset, replayed at real-time speed. It is not a live measurement of the person operating the app. A live camera is used only if you explicitly choose it.</li>
+      </ul>
+      <p class="notice">PaceLight is for general wellbeing and relaxation pacing only. It does not provide medical advice and is not intended for health assessment.</p>
+      <div class="row">
+        <button id="agree" class="primary">I agree, continue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main app -->
+  <div id="app" hidden>
+    <header class="topbar">
+      <p class="brand">PaceLight</p>
+      <div class="toggles" role="group" aria-label="Display and sound options">
+        <button id="toggle-sound" aria-pressed="false" title="Toggle audio cue (M)">Sound: off <kbd>M</kbd></button>
+        <button id="toggle-motion" aria-pressed="false" title="Toggle reduced motion (R)">Reduced motion: off <kbd>R</kbd></button>
+        <button id="toggle-contrast" aria-pressed="false" title="Toggle high contrast (H)">High contrast: off <kbd>H</kbd></button>
+      </div>
+    </header>
+
+    <div id="file-banner" class="banner" role="note" hidden>
+      Pre-recorded CC BY 4.0 clip (MCD-rPPG), replayed in real time — not a live measurement of the operator
+    </div>
+
+    <main id="main" class="layout">
+      <section class="stage" aria-labelledby="stage-title">
+        <h1 id="stage-title" class="visually-hidden">Breathing guide</h1>
+
+        <div id="start-panel" class="start-panel">
+          <h2>Choose your input</h2>
+          <p>The demo replays a licensed, pre-recorded clip through the SDK at real-time speed.</p>
+          <div class="row">
+            <button id="start-file" class="primary">Start with pre-recorded clip</button>
+            <button id="start-camera">Use my live camera…</button>
+          </div>
+          <p id="clip-warning" class="warn" hidden>No sample clip found. Run <code>scripts/fetch_samples.sh</code>.</p>
+        </div>
+
+        <div class="ring-wrap" id="ring-wrap">
+          <svg class="ring" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+            <circle class="ring-track" cx="100" cy="100" r="88"></circle>
+            <circle id="ring-progress" class="ring-progress" cx="100" cy="100" r="88"></circle>
+          </svg>
+          <div class="orb" id="orb" aria-hidden="true"></div>
+          <div class="ring-center">
+            <p id="cue" class="cue">Ready</p>
+            <p id="guide-rate" class="guide-rate">—</p>
+          </div>
+        </div>
+
+        <p id="phase-label" class="phase-label"></p>
+        <div id="calib" class="calib" hidden>
+          <div class="meter" role="progressbar" aria-label="Calibration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="calib-meter"><span id="calib-fill"></span></div>
+          <p>Finding your natural pace… breathe as you normally would.</p>
+        </div>
+        <div id="pause-note" class="pause-note" hidden></div>
+
+        <div class="controls" role="group" aria-label="Session controls">
+          <button id="pause" disabled>Pause <kbd>Space</kbd></button>
+          <button id="stop" disabled>Stop <kbd>Esc</kbd></button>
+          <button id="export">Export session (local JSON)</button>
+          <button id="withdraw">Withdraw consent</button>
+        </div>
+        <p class="hint">Keyboard: <kbd>Space</kbd> pause/resume · <kbd>Esc</kbd> stop · <kbd>M</kbd> sound · <kbd>R</kbd> reduced motion · <kbd>H</kbd> high contrast</p>
+      </section>
+
+      <aside class="side">
+        <section class="panel" aria-labelledby="transparency-title" id="transparency-panel">
+          <h2 id="transparency-title">Transparency</h2>
+          <dl class="kv">
+            <dt>Breathing rate (SDK)</dt><dd id="t-breath">—</dd>
+            <dt>Pulse rate (SDK)</dt><dd id="t-pulse">—</dd>
+            <dt>Your starting pace</dt><dd id="t-baseline">—</dd>
+            <dt>Guide target</dt><dd id="t-target">—</dd>
+            <dt>Breathing confidence</dt><dd class="conf">
+              <div class="meter" role="meter" aria-label="Breathing signal confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="conf-meter"><span id="conf-fill"></span></div>
+              <span id="t-conf">—</span>
+            </dd>
+            <dt>Pulse confidence</dt><dd id="t-pconf">—</dd>
+            <dt>SDK signal check</dt><dd id="t-valid">—</dd>
+            <dt>Input</dt><dd id="t-input">—</dd>
+            <dt>SDK telemetry</dt><dd id="t-telemetry">OFF</dd>
+            <dt>Data storage</dt><dd id="t-storage">Local memory only</dd>
+          </dl>
+          <div id="exports" class="exports"></div>
+        </section>
+        <section class="panel" aria-labelledby="charts-title">
+          <h2 id="charts-title">Live waveforms</h2>
+          <figure>
+            <figcaption>Breathing movement</figcaption>
+            <canvas id="breath-chart" width="560" height="110" role="img" aria-label="Breathing movement waveform"></canvas>
+          </figure>
+          <figure>
+            <figcaption>Pulse waveform</figcaption>
+            <canvas id="pulse-chart" width="560" height="110" role="img" aria-label="Pulse waveform"></canvas>
+          </figure>
+        </section>
+
+
+      </aside>
+    </main>
+
+    <footer class="foot">
+      <p>PaceLight is for general wellbeing and relaxation pacing only and does not provide medical advice. Clip: MCD-rPPG dataset, CC BY 4.0 (see ATTRIBUTION.md).</p>
+    </footer>
+  </div>
+
+  <div id="live" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <div id="alert" class="toast" role="alert" hidden></div>
+
+  <dialog id="camera-dialog" aria-labelledby="camera-title">
+    <h2 id="camera-title">Use your live camera?</h2>
+    <p>PaceLight will ask the SDK to open this computer’s camera. Frames are analysed by the SmartSpectra SDK and are not stored by PaceLight. You can stop at any time.</p>
+    <div class="row">
+      <button id="camera-confirm" class="primary">Yes, use my live camera</button>
+      <button id="camera-cancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# dependencies
+node_modules/
+
+# sample clips (downloaded by scripts/fetch_samples.sh, not redistributed)
+samples/
+*.mp4
+*.avi
+
+# local exports and recordings
+results/*
+!results/.gitkeep
+!results/verified-run.json
+
+# misc
+*.log
+.DS_Store

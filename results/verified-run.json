@@ -1,0 +1,101 @@
+{
+  "app": "PaceLight",
+  "sdk": "@smartspectra/node-sdk 3.5.0",
+  "date": "2026-12-17",
+  "input": {
+    "clip": "MCD-rPPG 1020_FullHDwebcam_before (CC BY 4.0), cropped 400x300@40,180 -> 640x480, H.264, ~29.9 fps",
+    "api": "sdk.useFile(clip, { interframeDelayMs: 33, maxDurationMs: 55000 })",
+    "requestedMetrics": "[...breathingMetrics, ...cardioMetrics] = [0,1,2,15,16,17]",
+    "enableTelemetry": false
+  },
+  "label": "Pre-recorded CC BY 4.0 clip (MCD-rPPG), replayed in real time — not a live measurement of the operator",
+  "durationSdkSeconds": 55.0,
+  "metricsPackets": 1623,
+  "breathingRate": {
+    "readings": 18,
+    "firstAtS": 10.9,
+    "valuesPerMin": [
+      23.9,
+      20.2,
+      19.7,
+      22.2,
+      26.8,
+      18.6,
+      18.6,
+      19.3,
+      19.3,
+      19.3,
+      18.0,
+      18.6,
+      15.3,
+      19.3,
+      22.4,
+      21.8,
+      22.4,
+      22.4
+    ],
+    "confidence": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      34.1,
+      42.9,
+      35.7,
+      40.2,
+      44.4,
+      40.5,
+      34.1
+    ],
+    "confidenceFirstNonZeroAtS": 33.8,
+    "maxConfidence": 44.4,
+    "median": 19.5
+  },
+  "pulseRate": {
+    "readings": 53,
+    "firstAtS": 12.2,
+    "minBpm": 69.6,
+    "maxBpm": 75.9,
+    "medianBpm": 72.9,
+    "confidenceMin": 95.1,
+    "confidenceMedian": 99.2
+  },
+  "traces": {
+    "breathing.upperTrace": {
+      "packetsWithPoints": 1451,
+      "pointsPerPacket": {
+        "1": 1271,
+        "2": 179,
+        "3": 1
+      },
+      "overlappingPackets": 0,
+      "behaviour": "incremental (1-3 new points per packet)"
+    },
+    "cardio.arterialPressureTrace": {
+      "packetsWithPoints": 214,
+      "firstPacketPoints": 330,
+      "typicalPointsPerPacket": 6,
+      "overlappingPackets": 0,
+      "behaviour": "initial ~11 s backfill, then incremental ~6-point chunks"
+    }
+  },
+  "validationStatus": {
+    "events": 1646,
+    "codes": {
+      "0": 1646
+    },
+    "behaviour": "one event per frame (~30/s); code 0 'Hold still and record.' throughout on the cropped clip. Uncropped clip gave code 7 kChestNotVisible on every frame and no metrics."
+  },
+  "errors": [],
+  "environmentNotes": [
+    "Headless Linux x86_64, no GPU. Pulse/cardio needs Vulkan: without a Vulkan driver the SDK logged 'Vulkan is not available' for model phasic-bp-inference and the session ended with kProcessingFailed (code 8) at ~13 s. Installing Mesa lavapipe (apt: mesa-vulkan-drivers) fixed it.",
+    "Breathing-rate confidence stays 0 for roughly the first 30 s of a session."
+  ]
+}

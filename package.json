@@ -1,0 +1,22 @@
+{
+  "name": "pacelight",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PaceLight - a consent-first breathing pacer that follows your own pace, then gently leads. Built with the Presage SmartSpectra Node.js SDK for relaxation and wellbeing pacing.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "demo:file": "node scripts/demo_file.js"
+  },
+  "dependencies": {
+    "@smartspectra/node-sdk": "3.5.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "ws": "^8.18.3"
+  }
+}
